@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clan Server Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='16' fill='%231e4068'/><text y='72' x='50' text-anchor='middle' font-size='60' font-family='sans-serif' fill='%2328c76f'>C</text></svg>">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap');
+:root{--panel:rgba(15,35,58,0.6);--input:#152e4d;--border:#2c5b8a;--text:#cce3f8;--dim:#6fa0c4;--green:#28c76f;--purple:#8c52ff;--orange:#ff9f43;--cyan:#00cfe8;--red:#ea5455;--yellow:#ffca28}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Roboto Mono',monospace;background:linear-gradient(145deg,#193858 0%,#1f4a76 45%,#193858 100%);min-height:100vh;color:var(--text)}
+
+/* ── LOGIN ── */
+#loginScreen{position:fixed;inset:0;background:linear-gradient(145deg,#193858 0%,#1f4a76 45%,#193858 100%);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
+.login-box{width:100%;max-width:380px;background:rgba(15,35,58,0.8);border:2px dashed var(--border);border-radius:12px;padding:36px 32px;backdrop-filter:blur(10px)}
+.login-logo{text-align:center;margin-bottom:28px}
+.login-logo h1{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:#fff}
+.login-logo p{font-size:11px;color:var(--dim);letter-spacing:2px;margin-top:4px}
+.login-logo .logo-img{width:200px;height:auto;margin:0 auto 14px;display:block;filter:drop-shadow(0 4px 12px rgba(0,207,232,0.3))}
+.login-field{margin-bottom:14px}
+.login-field label{display:block;font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+.login-input{width:100%;background:var(--input);border:1.5px solid var(--border);border-radius:6px;padding:11px 14px;color:var(--text);font-family:'Roboto Mono',monospace;font-size:13px;outline:none;transition:border-color .18s}
+.login-input:focus{border-color:var(--cyan)}
+.login-input::placeholder{color:var(--dim);opacity:.5}
+.login-btn{width:100%;margin-top:20px;padding:13px;background:var(--green);color:#fff;border:none;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:3px;text-transform:uppercase;cursor:pointer;transition:filter .18s,transform .1s}
+.login-btn:hover{filter:brightness(1.12)}
+.login-btn:active{transform:scale(0.98)}
+.login-err{margin-top:12px;padding:10px 14px;background:rgba(234,84,85,0.1);border:1px solid rgba(234,84,85,0.3);border-radius:5px;font-size:12px;color:var(--red);text-align:center;display:none}
+
+/* ── APP ── */
+#app{display:none}
+.header{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;border-bottom:1px solid rgba(44,91,138,0.4);background:rgba(15,30,50,0.5);backdrop-filter:blur(8px);position:sticky;top:0;z-index:50}
+.header-left{display:flex;align-items:center;gap:12px}
+.header h1{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:#fff;white-space:nowrap}
+.user-chip{display:flex;align-items:center;gap:10px}
+.user-info{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3}
+.user-hello{font-size:10px;color:var(--dim);letter-spacing:1px}
+.user-name{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;color:#fff;letter-spacing:1px}
+.logout-btn{background:transparent;border:1px solid rgba(100,120,140,0.35);border-radius:4px;color:var(--dim);font-size:10px;padding:3px 9px;cursor:pointer;font-family:'Roboto Mono',monospace;transition:all .15s;white-space:nowrap}
+.logout-btn:hover{border-color:var(--red);color:var(--red)}
+
+/* avatar clickable */
+.ava-wrap{position:relative;width:38px;height:38px;cursor:pointer;flex-shrink:0}
+.ava{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--cyan));display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800;color:#000;overflow:hidden;border:2px solid rgba(40,199,111,0.4);transition:border-color .2s,box-shadow .2s}
+.ava-wrap:hover .ava{border-color:var(--cyan);box-shadow:0 0 14px rgba(0,207,232,0.5)}
+.ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.ava-edit-badge{position:absolute;bottom:-2px;right:-2px;width:16px;height:16px;background:var(--cyan);border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #0f2030;transition:transform .18s}
+.ava-wrap:hover .ava-edit-badge{transform:scale(1.15)}
+.ava-edit-badge svg{width:8px;height:8px;stroke:#000;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* conn badge */
+.conn-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:11px;letter-spacing:1px}
+.conn-badge .dot{width:7px;height:7px;border-radius:50%}
+.online{background:rgba(40,199,111,0.12);border:1px solid rgba(40,199,111,0.3);color:var(--green)}
+.online .dot{background:var(--green);box-shadow:0 0 6px var(--green)}
+.offline{background:rgba(234,84,85,0.12);border:1px solid rgba(234,84,85,0.3);color:var(--red)}
+.offline .dot{background:var(--red)}
+.checking{background:rgba(0,207,232,0.08);border:1px solid rgba(0,207,232,0.2);color:var(--cyan)}
+.checking .dot{background:var(--cyan);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* nav */
+.nav{display:flex;justify-content:center;gap:3px;padding:14px 20px 0;flex-wrap:wrap}
+.nav-btn{padding:10px 28px;border:none;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);transition:filter .18s,transform .1s}
+.nav-btn:hover{filter:brightness(1.18)}
+.nav-btn:active{transform:scale(0.97)}
+.c-green{background:var(--green);color:#fff}
+.c-purple{background:var(--purple);color:#fff}
+.c-cyan{background:var(--cyan);color:#0a2035}
+
+.content{max-width:860px;margin:20px auto 60px;padding:0 18px}
+.panel{display:none}
+.panel.active{display:block}
+
+/* sbox */
+.sbox{border:2px dashed var(--border);border-radius:8px;padding:20px 22px;margin-bottom:14px;background:var(--panel);backdrop-filter:blur(4px)}
+.sbox-title{display:block;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--dim);margin-bottom:14px}
+
+/* ── TOGGLE SWITCH ── */
+.mode-toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.mode-label{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+.mode-label span{color:var(--cyan);margin-left:6px}
+.toggle-switch{position:relative;width:56px;height:28px;cursor:pointer}
+.toggle-switch input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:absolute;inset:0;background:var(--input);border:1.5px solid var(--border);border-radius:28px;transition:background .25s,border-color .25s}
+.toggle-switch input:checked + .toggle-track{background:rgba(40,199,111,0.2);border-color:var(--green)}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .25s,background .25s;box-shadow:0 1px 4px rgba(0,0,0,0.4)}
+.toggle-switch input:checked ~ .toggle-thumb{transform:translateX(28px);background:var(--green)}
+
+/* file upload */
+.upload-row{display:flex;align-items:center;gap:12px;background:var(--input);border:1px solid var(--border);border-radius:6px;padding:10px 14px}
+.pick-btn{background:var(--purple);color:#fff;border:none;border-radius:4px;padding:8px 20px;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;cursor:pointer;white-space:nowrap;transition:filter .18s;flex-shrink:0}
+.pick-btn:hover{filter:brightness(1.2)}
+#fileInput{display:none}
+.file-label{font-size:12px;color:var(--dim);font-style:italic}
+.drop-zone{margin-top:12px;border:2px dashed var(--border);border-radius:6px;padding:26px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:rgba(15,35,60,0.25)}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--green);background:rgba(40,199,111,0.05)}
+.drop-icon{width:40px;height:40px;margin:0 auto 10px;opacity:.4}
+.drop-zone p{font-size:12px;color:var(--dim)}
+
+/* manual mode */
+.manual-row{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:14px}
+.manual-input{width:100%;background:var(--input);border:1.5px solid var(--border);border-radius:6px;padding:10px 14px;color:var(--text);font-family:'Roboto Mono',monospace;font-size:13px;outline:none;transition:border-color .18s}
+.manual-input:focus{border-color:var(--cyan)}
+.manual-input::placeholder{color:var(--dim);opacity:.5}
+.manual-arrow{color:var(--dim);font-size:22px;text-align:center}
+.manual-hint{font-size:11px;color:var(--dim);margin-bottom:14px;font-style:italic}
+
+/* preview */
+.clan-row{display:flex;gap:12px;align-items:stretch}
+.clan-card{flex:1;background:var(--input);border:1px solid var(--border);border-radius:6px;padding:12px 16px}
+.clan-card small{font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase}
+.clan-card b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:19px;font-weight:700;color:var(--cyan);margin-top:4px;letter-spacing:1px}
+.arrow-sep{color:var(--dim);font-size:20px;display:flex;align-items:center;flex-shrink:0}
+.preview-sub{margin-top:11px;padding-top:11px;border-top:1px solid var(--border);font-size:11px;color:var(--dim)}
+.preview-sub b{color:var(--green)}
+
+/* servers */
+.sv-group-label{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--dim);margin:16px 0 8px}
+.sv-group-label:first-child{margin-top:0}
+.sv-row{display:flex;flex-wrap:wrap;gap:8px}
+.sv-btn{padding:8px 18px;background:var(--input);border:1.5px solid var(--border);border-radius:5px;color:var(--text);font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:600;letter-spacing:1px;cursor:pointer;transition:border-color .15s,color .15s,box-shadow .15s;display:flex;align-items:center;gap:7px}
+.sv-btn:hover{border-color:var(--green);color:var(--green)}
+.sv-btn.sel{background:rgba(40,199,111,0.1);border-color:var(--green);color:var(--green);box-shadow:0 0 12px rgba(40,199,111,0.18)}
+.sv-done{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);flex-shrink:0}
+
+/* actions */
+.act-row{display:flex;gap:10px;margin-top:16px}
+.act-btn{flex:1;padding:13px;border:none;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;cursor:pointer;transition:filter .18s,transform .1s;display:flex;align-items:center;justify-content:center;gap:8px}
+.act-btn:disabled{opacity:.6;cursor:not-allowed}
+.act-btn:not(:disabled):hover{filter:brightness(1.15)}
+.act-btn:not(:disabled):active{transform:scale(0.97)}
+.act-save{background:var(--green);color:#fff}
+.act-reset{background:var(--orange);color:#fff}
+.spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* checker */
+.ck-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.ck-top h2{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--dim)}
+.ck-btns{display:flex;gap:8px}
+.icon-btn{background:transparent;border:1.5px solid var(--border);border-radius:5px;padding:7px 14px;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;color:var(--dim);cursor:pointer;transition:all .18s}
+.icon-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.icon-btn.danger:hover{border-color:var(--red);color:var(--red)}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+@media(max-width:480px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px;text-align:center;backdrop-filter:blur(4px);position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+.stat-card small{font-size:10px;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase}
+.stat-card strong{display:block;font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:800;color:var(--cyan);margin-top:4px}
+
+/* record card */
+.rec{background:var(--panel);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden;transition:border-color .2s,box-shadow .2s;backdrop-filter:blur(4px)}
+.rec:hover{border-color:rgba(0,207,232,0.4);box-shadow:0 4px 20px rgba(0,207,232,0.08)}
+.rec-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(15,30,55,0.6);border-bottom:1px solid rgba(44,91,138,0.35)}
+.rec-server-badge{display:flex;align-items:center;gap:8px}
+.rec-server-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);flex-shrink:0}
+.rec-server-name{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#fff}
+.rec-header-right{display:flex;align-items:center;gap:10px}
+.badge-ok{display:inline-flex;align-items:center;gap:5px;background:rgba(40,199,111,0.1);border:1px solid rgba(40,199,111,0.35);border-radius:20px;padding:3px 12px;font-size:11px;color:var(--green);letter-spacing:1px}
+.badge-ok::before{content:'✓';font-weight:700}
+.badge-manual{background:rgba(255,159,67,0.1);border-color:rgba(255,159,67,0.35);color:var(--orange)}
+.badge-manual::before{content:'🔒'}
+.rec-time{font-size:10px;color:var(--dim)}
+.rec-body{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.rec-ava{width:42px;height:42px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--purple),var(--cyan));display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;color:#fff;overflow:hidden;border:2px solid rgba(140,82,255,0.4)}
+.rec-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.rec-info{flex:1;min-width:0}
+.rec-who{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;letter-spacing:1px;color:#fff;margin-bottom:4px}
+.rec-file{font-size:11px;color:var(--dim);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec-range{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tag{background:rgba(0,207,232,0.08);border:1px solid rgba(0,207,232,0.2);border-radius:4px;padding:3px 10px;font-size:11px;color:var(--cyan);white-space:nowrap;font-family:'Roboto Mono',monospace}
+.tag-y{background:rgba(255,202,40,0.08);border-color:rgba(255,202,40,0.25);color:var(--yellow)}
+.rec-actions{flex-shrink:0}
+.rec-del{background:transparent;border:1px solid rgba(100,120,140,0.35);border-radius:4px;padding:4px 12px;font-size:11px;color:var(--dim);cursor:pointer;transition:border-color .15s,color .15s;font-family:'Roboto Mono',monospace}
+.rec-del:hover{border-color:var(--red);color:var(--red)}
+
+.empty{text-align:center;padding:56px 20px;color:var(--dim);font-size:13px}
+.empty svg{display:block;margin:0 auto 16px;opacity:.25}
+.toast{position:fixed;bottom:24px;right:24px;background:#0f2030;border-left:4px solid var(--green);border-radius:6px;padding:12px 20px;font-size:12px;color:var(--green);box-shadow:0 6px 24px rgba(0,0,0,0.45);transform:translateX(130%);transition:transform .28s cubic-bezier(.25,.8,.25,1);z-index:9999;max-width:360px;line-height:1.5}
+.toast.show{transform:translateX(0)}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.shake{animation:shake .35s ease}
+
+/* ── AVATAR MODAL ── */
+.modal-backdrop{position:fixed;inset:0;background:rgba(5,15,30,0.78);display:flex;align-items:center;justify-content:center;z-index:300;padding:20px;opacity:0;pointer-events:none;transition:opacity .22s}
+.modal-backdrop.open{opacity:1;pointer-events:all}
+.modal{width:100%;max-width:400px;background:rgba(12,30,52,0.98);border:1.5px solid var(--border);border-radius:14px;padding:28px 26px;backdrop-filter:blur(16px);transform:translateY(18px);transition:transform .22s}
+.modal-backdrop.open .modal{transform:translateY(0)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.modal-head h2{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#fff}
+.modal-close{background:transparent;border:none;color:var(--dim);font-size:22px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px;transition:color .15s}
+.modal-close:hover{color:var(--red)}
+.ava-preview-wrap{text-align:center;margin-bottom:22px}
+.ava-preview{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--cyan));display:inline-flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:38px;font-weight:800;color:#000;overflow:hidden;border:3px solid rgba(40,199,111,0.5)}
+.ava-preview img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.ava-preview-hint{font-size:10px;color:var(--dim);letter-spacing:1px;margin-top:8px}
+.ava-upload-zone{width:100%;padding:22px;background:var(--input);border:2px dashed var(--border);border-radius:8px;cursor:pointer;transition:border-color .2s,background .2s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ava-upload-zone:hover{border-color:var(--green);background:rgba(40,199,111,0.05)}
+.ava-upload-zone svg{opacity:.5}
+.ava-upload-zone p{font-size:12px;color:var(--dim)}
+.ava-upload-zone p span{color:var(--green)}
+#avaFileInput{display:none}
+.modal-footer{display:flex;gap:10px;margin-top:20px}
+.modal-btn{flex:1;padding:11px;border:none;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:filter .18s,transform .1s}
+.modal-btn:active{transform:scale(0.97)}
+.modal-btn-cancel{background:var(--input);color:var(--dim);border:1.5px solid var(--border)}
+.modal-btn-cancel:hover{border-color:var(--orange);color:var(--orange)}
+.modal-btn-save{background:var(--green);color:#fff}
+.modal-btn-save:hover{filter:brightness(1.12)}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <img class="logo-img" src="https://ngocrongonline.com/images/logo__Tet_280x90.png" alt="Logo" onerror="this.style.display='none'">
+      <h1>TOOL CLAN</h1>
+      <p>Đăng nhập để tiếp tục</p>
+    </div>
+    <div class="login-field">
+      <label>Tên đăng nhập</label>
+      <input class="login-input" id="loginUser" type="text" placeholder="username" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label>Mật khẩu</label>
+      <input class="login-input" id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Đăng nhập</button>
+    <div class="login-err" id="loginErr">Sai tên đăng nhập hoặc mật khẩu!</div>
+  </div>
+</div>
+
+<!-- ══ AVATAR MODAL ══ -->
+<div class="modal-backdrop" id="avaModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Đổi Avatar</h2>
+      <button class="modal-close" onclick="closeAvaModal()">✕</button>
+    </div>
+    <div class="ava-preview-wrap">
+      <div class="ava-preview" id="avaPreviewEl"></div>
+      <div class="ava-preview-hint">Xem trước — nhấp hoặc kéo thả ảnh vào bên dưới</div>
+    </div>
+    <label class="ava-upload-zone" id="avaDropZone" for="avaFileInput">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+        <polyline points="21 15 16 10 5 21"/>
+      </svg>
+      <p><span>Chọn ảnh từ máy</span> hoặc kéo thả vào đây</p>
+      <p style="font-size:10px;opacity:.6">JPG · PNG · GIF · WEBP</p>
+    </label>
+    <input type="file" id="avaFileInput" accept="image/*">
+    <div class="modal-footer">
+      <button class="modal-btn modal-btn-cancel" onclick="closeAvaModal()">Hủy</button>
+      <button class="modal-btn modal-btn-save" onclick="applyAvatar()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+  <div class="header">
+    <div class="header-left">
+      <h1>TOOL LƯU CLAN</h1>
+      <span class="conn-badge checking" id="connBadge">
+        <span class="dot"></span><span id="connText">Đang kết nối...</span>
+      </span>
+    </div>
+    <div class="user-chip">
+      <div class="user-info">
+        <span class="user-hello">Xin chào,</span>
+        <span class="user-name" id="userName">—</span>
+      </div>
+      <div class="ava-wrap" onclick="openAvaModal()" title="Nhấn để đổi avatar">
+        <div class="ava" id="userAva"></div>
+        <div class="ava-edit-badge">
+          <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">Đăng xuất</button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn c-green"  onclick="switchTab('upload')">Upload File</button>
+    <button class="nav-btn c-purple" onclick="switchTab('checker')">Kiểm Tra</button>
+    <button class="nav-btn c-cyan"   onclick="loadData(true)">Tải Lại</button>
+  </div>
+
+  <div class="content">
+
+    <!-- ══ UPLOAD PANEL ══ -->
+    <div class="panel active" id="panel-upload">
+
+      <div class="sbox">
+        <div class="mode-toggle-row">
+          <div class="mode-label">Chế độ nhập: <span id="modeLabelText">Tự động (file)</span></div>
+          <label class="toggle-switch" title="Chuyển chế độ">
+            <input type="checkbox" id="modeToggle" onchange="onModeChange()">
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+        </div>
+
+        <!-- AUTO MODE -->
+        <div id="modeAuto">
+          <div class="upload-row">
+            <button class="pick-btn" onclick="document.getElementById('fileInput').click()">Choose File</button>
+            <span class="file-label" id="fileLabel">Chưa chọn file nào</span>
+            <input type="file" id="fileInput" accept=".txt,.ini">
+          </div>
+          <div class="drop-zone" id="dropZone">
+            <svg class="drop-icon" viewBox="0 0 40 34" fill="none">
+              <path d="M2 6C2 4.343 3.343 3 5 3H15L19 7H35C36.657 7 38 8.343 38 10V28C38 29.657 36.657 31 35 31H5C3.343 31 2 29.657 2 28V6Z" stroke="#6fa0c4" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M12 21L20 13L28 21M20 13V27" stroke="#6fa0c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p>Kéo thả file .txt vào đây</p>
+          </div>
+        </div>
+
+        <!-- MANUAL MODE -->
+        <div id="modeManual" style="display:none">
+          <p class="manual-hint">Nhập thủ công khoảng clan đã xử lý (ví dụ: clan_1000000)</p>
+          <div class="manual-row">
+            <input class="manual-input" id="manualFirst" type="text" placeholder="Từ clan_...">
+            <div class="manual-arrow">→</div>
+            <input class="manual-input" id="manualLast"  type="text" placeholder="Đến clan_...">
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview (auto mode) -->
+      <div class="sbox" id="previewBox" style="display:none">
+        <span class="sbox-title">1. Thông tin phát hiện từ file</span>
+        <div class="clan-row">
+          <div class="clan-card"><small>Clan đầu tiên</small><b id="clanFirst">—</b></div>
+          <div class="arrow-sep">&#8594;</div>
+          <div class="clan-card"><small>Clan cuối cùng</small><b id="clanLast">—</b></div>
+        </div>
+        <div class="preview-sub">Tổng: <b id="clanTotal">0</b> clan &nbsp;|&nbsp; File: <b style="color:var(--cyan)" id="clanFile">—</b></div>
+      </div>
+
+      <!-- Server grid -->
+      <div class="sbox" id="serverBox">
+        <span class="sbox-title" id="serverBoxTitle">2. Chọn máy chủ đã xử lý</span>
+        <div id="serverGrid"></div>
+      </div>
+
+      <!-- Actions -->
+      <div class="act-row">
+        <button class="act-btn act-save" id="saveBtn" onclick="saveRecord()">
+          <span id="saveTxt">Lưu lại</span>
+          <span class="spinner" id="saveSpinner"></span>
+        </button>
+        <button class="act-btn act-reset" onclick="resetForm()">Làm mới</button>
+      </div>
+    </div>
+
+    <!-- ══ CHECKER PANEL ══ -->
+    <div class="panel" id="panel-checker">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="ck-top">
+        <h2>Lịch sử xử lý</h2>
+        <div class="ck-btns">
+          <button class="icon-btn"        onclick="loadData(true)">Tải lại</button>
+          <button class="icon-btn danger" onclick="clearAll()">Xóa tất cả</button>
+        </div>
+      </div>
+      <div id="recordList">
+        <div class="empty">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          Đang tải dữ liệu...
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ╔══════════════════════════════════════════════════════╗
+// ║                    CẤU HÌNH                         ║
+// ╚══════════════════════════════════════════════════════╝
+const JB_KEY = '$2a$10$LN0SSP83Rx1GXPGVR8sCEeFd7yxnILfNL1z5UCCJxpZ25ue9KOSyC';
+const JB_BIN = '699e92a443b1c97be99bb04e';
+
+const USERS = [
+  { user:'nguyenphi', pass:'phi123', display:'Nguyễn Hà Phi', avatar:'https://img.upanhnhanh.com/20738c70085b52db76e6c9c0b4ddd1a6' },
+  { user:'haulekhac', pass:'hau123', display:'Hậu Lê Khắc',  avatar:'https://img.upanhnhanh.com/01cdeaddbc304fd504f221b740d96029' },
+];
+
+const SERVERS = [
+  { label:'Máy chủ thường', items:['Server 1','Server 2','Server 3','Server 4','Server 5','Server 6','Server 7','Server 10','Server 11','Server 12','Server 13','Server 14'] },
+  { label:'Super',          items:['Super 1','Super 2','Super 3'] },
+  { label:'VIP',            items:['VIP 2'] }
+];
+
+// ──────────────────────────────────────
+const API = `https://api.jsonbin.io/v3/b/${JB_BIN}`;
+const HDR = {'Content-Type':'application/json','X-Master-Key':JB_KEY,'X-Bin-Meta':'false'};
+
+let cache       = {records:[]};
+let current     = null;
+let selServer   = null;
+let currentUser = null;
+let isManual    = false;
+let pendingAva  = null;
+
+// ═══════════ LOGIN ═══════════
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const found = USERS.find(x => x.user===u && x.pass===p);
+  if (!found) {
+    const box = document.querySelector('.login-box');
+    document.getElementById('loginErr').style.display = 'block';
+    box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+    return;
+  }
+  currentUser = found;
+  sessionStorage.setItem('clan_user', JSON.stringify(found));
+  showApp();
+}
+function showApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('userName').textContent = currentUser.display;
+  refreshMainAva();
+  loadData();
+}
+function doLogout() {
+  sessionStorage.removeItem('clan_user'); currentUser = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginErr').style.display = 'none';
+}
+document.getElementById('loginPass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('loginUser').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('loginPass').focus(); });
+
+// ═══════════ AVATAR ═══════════
+function avaKey(u){ return `clan_ava_${u}`; }
+function getStoredAva(u){ try{ return JSON.parse(localStorage.getItem(avaKey(u))); }catch{ return null; } }
+function setStoredAva(u,d){ localStorage.setItem(avaKey(u), JSON.stringify(d)); }
+
+function setAvaEl(el, src, fallback) {
+  el.innerHTML = '';
+  if (src) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%';
+    img.onerror = () => { el.innerHTML=''; el.textContent = fallback; };
+    el.appendChild(img);
+  } else {
+    el.textContent = fallback;
+  }
+}
+
+function refreshMainAva() {
+  const el = document.getElementById('userAva');
+  const stored = getStoredAva(currentUser.user);
+  const initials = currentUser.display.charAt(0).toUpperCase();
+  if (stored && stored.type === 'img') {
+    setAvaEl(el, stored.value, initials);
+  } else if (currentUser.avatar) {
+    setAvaEl(el, currentUser.avatar, initials);
+  } else {
+    setAvaEl(el, null, initials);
+  }
+}
+
+function openAvaModal() {
+  pendingAva = null;
+  const prev = document.getElementById('avaPreviewEl');
+  prev.innerHTML = '';
+  const stored = getStoredAva(currentUser.user);
+  const src = (stored && stored.type==='img') ? stored.value : currentUser.avatar||null;
+  setAvaEl(prev, src, currentUser.display.charAt(0).toUpperCase());
+  document.getElementById('avaModal').classList.add('open');
+}
+function closeAvaModal() {
+  document.getElementById('avaModal').classList.remove('open');
+  pendingAva = null;
+}
+document.getElementById('avaModal').addEventListener('click', function(e){ if(e.target===this) closeAvaModal(); });
+
+document.getElementById('avaFileInput').addEventListener('change', function(){
+  const file = this.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    pendingAva = {type:'img', value:e.target.result};
+    setAvaEl(document.getElementById('avaPreviewEl'), e.target.result, '?');
+  };
+  reader.readAsDataURL(file);
+});
+
+const avaDZ = document.getElementById('avaDropZone');
+avaDZ.addEventListener('dragover', e=>{ e.preventDefault(); avaDZ.style.borderColor='var(--green)'; });
+avaDZ.addEventListener('dragleave',()=>{ avaDZ.style.borderColor=''; });
+avaDZ.addEventListener('drop', e=>{
+  e.preventDefault(); avaDZ.style.borderColor='';
+  const file = e.dataTransfer.files[0]; if(!file||!file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    pendingAva = {type:'img', value:ev.target.result};
+    setAvaEl(document.getElementById('avaPreviewEl'), ev.target.result, '?');
+  };
+  reader.readAsDataURL(file);
+});
+
+function applyAvatar() {
+  if (!pendingAva) { closeAvaModal(); return; }
+  setStoredAva(currentUser.user, pendingAva);
+  refreshMainAva();
+  closeAvaModal();
+  toast('Đã cập nhật avatar!');
+}
+
+// ═══════════ JSONBIN ═══════════
+async function jbGet() {
+  const r = await fetch(`${API}/latest`, {headers:HDR});
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const d = await r.json();
+  return d.records ? d : {records:[]};
+}
+async function jbPut(data) {
+  const r = await fetch(API, {method:'PUT', headers:HDR, body:JSON.stringify(data)});
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+}
+
+// ═══════════ BADGE ═══════════
+function setBadge(state, txt) {
+  document.getElementById('connBadge').className = `conn-badge ${state}`;
+  document.getElementById('connText').textContent = txt;
+}
+
+// ═══════════ LOAD ═══════════
+async function loadData(showMsg=false) {
+  setBadge('checking','Đang chờ kết nối...');
+  try {
+    cache = await jbGet();
+    setBadge('online','Đã kết nối');
+    renderChecker(); buildServerGrid();
+    if (showMsg) toast('Đã tải lại dữ liệu mới nhất');
+  } catch(e) {
+    setBadge('offline','Lỗi kết nối!');
+    toast('Không kết nối được: '+e.message,'var(--red)');
+  }
+}
+
+// ═══════════ MODE TOGGLE ═══════════
+function onModeChange() {
+  isManual = document.getElementById('modeToggle').checked;
+  document.getElementById('modeLabelText').textContent = isManual ? 'Thủ công (nhập tay)' : 'Tự động (file)';
+  document.getElementById('modeAuto').style.display    = isManual ? 'none'  : 'block';
+  document.getElementById('modeManual').style.display  = isManual ? 'block' : 'none';
+  document.getElementById('previewBox').style.display  = 'none';
+  current = null; selServer = null;
+  buildServerGrid();
+}
+
+// ═══════════ SERVER GRID ═══════════
+function buildServerGrid() {
+  const done = new Set(cache.records.map(r=>r.server));
+  const grid = document.getElementById('serverGrid');
+  grid.innerHTML = '';
+  SERVERS.forEach(grp => {
+    const lbl = document.createElement('div');
+    lbl.className = 'sv-group-label'; lbl.textContent = grp.label;
+    grid.appendChild(lbl);
+    const row = document.createElement('div'); row.className = 'sv-row';
+    grp.items.forEach(sv => {
+      const btn = document.createElement('button');
+      btn.className = 'sv-btn'+(selServer===sv?' sel':'');
+      btn.textContent = sv;
+      if (done.has(sv)) {
+        const d = document.createElement('span'); d.className='sv-done'; btn.appendChild(d);
+      }
+      btn.onclick = () => { selServer=sv; buildServerGrid(); };
+      row.appendChild(btn);
+    });
+    grid.appendChild(row);
+  });
+}
+
+// ═══════════ FILE HANDLING (AUTO) ═══════════
+document.getElementById('fileInput').addEventListener('change', e => handleFile(e.target.files[0]));
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover',  e=>{ e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', ()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',      e=>{ e.preventDefault(); dz.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); });
+dz.addEventListener('click',     ()=>document.getElementById('fileInput').click());
+
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const ids = [...e.target.result.matchAll(/={3,}\s*(clan_\d+)\.ini\s*={3,}/g)].map(m=>m[1]);
+    if (!ids.length) { toast('Không tìm thấy clan nào!','var(--red)'); return; }
+    current = {fileName:file.name, first:ids[0], last:ids[ids.length-1], total:ids.length, ts:new Date().toISOString(), mode:'auto'};
+    selServer = null;
+    document.getElementById('fileLabel').textContent  = file.name;
+    document.getElementById('clanFirst').textContent  = ids[0];
+    document.getElementById('clanLast').textContent   = ids[ids.length-1];
+    document.getElementById('clanTotal').textContent  = ids.length;
+    document.getElementById('clanFile').textContent   = file.name;
+    document.getElementById('previewBox').style.display = 'block';
+    buildServerGrid();
+  };
+  reader.readAsText(file,'utf-8');
+}
+
+// ═══════════ SAVE ═══════════
+async function saveRecord() {
+  let rec;
+
+  if (isManual) {
+    let f = document.getElementById('manualFirst').value.trim().toLowerCase();
+    let l = document.getElementById('manualLast').value.trim().toLowerCase();
+    if (!f || !l) { toast('Hãy nhập clan từ và đến!','var(--orange)'); return; }
+    if (/^\d+$/.test(f)) f = 'clan_'+f;
+    if (/^\d+$/.test(l)) l = 'clan_'+l;
+    if (!/^clan_\d+$/.test(f) || !/^clan_\d+$/.test(l)) {
+      toast('Định dạng sai! Nhập dạng clan_123456','var(--red)'); return;
+    }
+    if (!selServer) { toast('Hãy chọn máy chủ!','var(--orange)'); return; }
+    rec = {fileName:'CHẾ ĐỘ - THỦ CÔNG', first:f, last:l, total:0, ts:new Date().toISOString(), mode:'manual'};
+  } else {
+    if (!current)   { toast('Hãy tải file lên trước!','var(--orange)'); return; }
+    if (!selServer) { toast('Hãy chọn máy chủ!','var(--orange)'); return; }
+    rec = {...current};
+  }
+
+  setSaving(true);
+  try {
+    const latest  = await jbGet();
+    const records = latest.records || [];
+
+    const dupIdx = records.findIndex(r =>
+      r.server === selServer && r.first === rec.first && r.last === rec.last
+    );
+
+    if (dupIdx >= 0) {
+      // ✅ FIX: confirm() phải xử lý TRƯỚC khi tiếp tục, không dùng return trong try/finally
+      const overwrite = confirm(`⚠️ Bản ghi [${selServer} | ${rec.first} → ${rec.last}] đã tồn tại!\nBạn có muốn ghi đè không?`);
+      if (!overwrite) {
+        setSaving(false);
+        return;
+      }
+    }
+
+    // ✅ FIX: KHÔNG lưu base64 avatar vào JSONBin — chỉ lưu URL hoặc initials
+    // Avatar base64 quá lớn → vượt giới hạn JSONBin → lỗi 413/400
+    const savedAvatar = currentUser.avatar || ''; // chỉ lưu URL gốc, KHÔNG lưu base64
+
+    const full = {...rec, server:selServer, savedBy:currentUser.display, savedAvatar};
+
+    if (dupIdx >= 0) records[dupIdx] = full; else records.unshift(full);
+    await jbPut({records});
+    cache = {records};
+    toast(`Đã lưu: ${selServer} — ${rec.first} → ${rec.last}`);
+
+    if (isManual) {
+      document.getElementById('manualFirst').value = '';
+      document.getElementById('manualLast').value  = '';
+    }
+    selServer = null;
+    buildServerGrid();
+  } catch(e) {
+    toast('Lỗi lưu: '+e.message,'var(--red)');
+  } finally {
+    setSaving(false);
+  }
+}
+
+function setSaving(v) {
+  document.getElementById('saveBtn').disabled = v;
+  document.getElementById('saveTxt').textContent = v ? 'Đang lưu...' : 'Lưu lại';
+  document.getElementById('saveSpinner').style.display = v ? 'block' : 'none';
+}
+
+function resetForm() {
+  current=null; selServer=null;
+  document.getElementById('fileLabel').textContent   = 'Chưa chọn file nào';
+  document.getElementById('fileInput').value         = '';
+  document.getElementById('manualFirst').value       = '';
+  document.getElementById('manualLast').value        = '';
+  document.getElementById('previewBox').style.display = 'none';
+  buildServerGrid();
+}
+
+// ═══════════ CHECKER ═══════════
+function renderChecker() {
+  const records = cache.records || [];
+  const svSet   = new Set(records.map(r=>r.server));
+  const total   = records.reduce((a,r)=>a+(r.total||0),0);
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><small>Tổng bản ghi</small><strong>${records.length}</strong></div>
+    <div class="stat-card"><small>Máy chủ đã xử lý</small><strong>${svSet.size}</strong></div>
+    <div class="stat-card"><small>Tổng clan đã xử lý</small><strong>${total.toLocaleString()}</strong></div>
+  `;
+  const list = document.getElementById('recordList');
+  if (!records.length) {
+    list.innerHTML=`<div class="empty">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+        <rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" stroke="currentColor" stroke-width="1.6"/>
+        <line x1="9" y1="12" x2="15" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>Chưa có dữ liệu nào.</div>`;
+    return;
+  }
+  list.innerHTML = records.map((r,i) => {
+    const initials = (r.savedBy||'?').charAt(0).toUpperCase();
+    // ✅ FIX: avatar hiển thị dùng URL từ USERS config (tra cứu theo savedBy), không dùng base64 đã bỏ
+    const userMatch = USERS.find(u => u.display === r.savedBy);
+    const avatarSrc = r.savedAvatar || (userMatch ? userMatch.avatar : '') || '';
+    const avatarHtml = avatarSrc
+      ? `<img src="${avatarSrc}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.parentNode.innerHTML='${initials}'">`
+      : initials;
+    const isM = r.mode==='manual';
+    const totalTxt = isM ? '— clan' : `${(r.total||0).toLocaleString()} clan`;
+    return `
+    <div class="rec">
+      <div class="rec-header">
+        <div class="rec-server-badge">
+          <span class="rec-server-dot"></span>
+          <span class="rec-server-name">${r.server}</span>
+        </div>
+        <div class="rec-header-right">
+          <span class="badge-ok${isM?' badge-manual':''}">${isM?'Nhập tay':'Hoàn thành'}</span>
+          <span class="rec-time">${new Date(r.ts).toLocaleString('vi-VN')}</span>
+        </div>
+      </div>
+      <div class="rec-body">
+        <div class="rec-ava">${avatarHtml}</div>
+        <div class="rec-info">
+          <div class="rec-who">${r.savedBy||'Ẩn danh'}</div>
+          <div class="rec-file">${r.fileName}</div>
+          <div class="rec-range">
+            <span class="tag">${r.first}</span>
+            <span style="color:var(--dim);font-size:13px">→</span>
+            <span class="tag">${r.last}</span>
+            <span class="tag tag-y">${totalTxt}</span>
+          </div>
+        </div>
+        <div class="rec-actions">
+          <button class="rec-del" onclick="deleteRecord(${i})">Xóa</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function deleteRecord(i) {
+  if (!confirm('Xóa bản ghi này?')) return;
+  try {
+    const latest = await jbGet();
+    latest.records.splice(i,1);
+    await jbPut(latest);
+    cache=latest; renderChecker(); buildServerGrid();
+    toast('Đã xóa.','var(--orange)');
+  } catch(e){ toast('Lỗi: '+e.message,'var(--red)'); }
+}
+
+async function clearAll() {
+  if (!confirm('Xóa toàn bộ lịch sử?')) return;
+  try {
+    await jbPut({records:[]});
+    cache={records:[]}; renderChecker(); buildServerGrid();
+    toast('Đã xóa toàn bộ.','var(--red)');
+  } catch(e){ toast('Lỗi: '+e.message,'var(--red)'); }
+}
+
+// ═══════════ TAB ═══════════
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  if (tab==='checker') renderChecker();
+}
+
+// ═══════════ TOAST ═══════════
+function toast(msg, color='var(--green)') {
+  const el = document.getElementById('toast');
+  el.textContent=msg; el.style.borderLeftColor=color; el.style.color=color;
+  el.classList.add('show'); clearTimeout(el._t);
+  el._t=setTimeout(()=>el.classList.remove('show'),3500);
+}
+
+// ═══════════ INIT ═══════════
+window.addEventListener('load', () => {
+  const saved = sessionStorage.getItem('clan_user');
+  if (saved) { currentUser=JSON.parse(saved); showApp(); }
+});
+</script>
+</body>
+</html>
